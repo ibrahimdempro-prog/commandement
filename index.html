@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Commandement">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a0a0a">
+<title>Centre de Commandement</title>
+
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --g: #1DBC8A;
+  --g2: #0F8A62;
+  --g-light: rgba(29,188,138,0.12);
+  --g-glow: rgba(29,188,138,0.25);
+  --bg0: #0a0a0a;
+  --bg1: #111113;
+  --bg2: #18181b;
+  --bg3: #222226;
+  --line: rgba(255,255,255,0.07);
+  --line2: rgba(255,255,255,0.14);
+  --t1: #f0f0ee;
+  --t2: #8a8a8f;
+  --t3: #484850;
+  --radius: 14px;
+  --radius-sm: 9px;
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --mono: 'Roboto Mono', 'SF Mono', 'Courier New', monospace;
+}
+
+body {
+  font-family: var(--font);
+  background: var(--bg0);
+  color: var(--t1);
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  overflow-x: hidden;
+}
+
+/* ── HEADER ── */
+.app { max-width: 430px; margin: 0 auto; position: relative; }
+
+.header {
+  background: rgba(10,10,10,0.9);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 0.5px solid var(--line);
+  padding: calc(env(safe-area-inset-top, 44px) + 12px) 18px 14px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 50;
+}
+.header-left { display: flex; align-items: center; gap: 10px; }
+.header-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--g); box-shadow: 0 0 8px var(--g-glow); animation: pulse 2.5s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.85)} }
+.header-title { font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--t2); font-family: var(--mono); }
+.header-right { display: flex; align-items: center; gap: 10px; }
+.header-date { font-size: 12px; color: var(--t3); font-family: var(--mono); }
+.gcal-btn {
+  display: flex; align-items: center; gap: 5px;
+  background: var(--bg3); border: 0.5px solid var(--line2);
+  border-radius: 8px; padding: 5px 10px;
+  font-size: 11px; font-weight: 600; color: var(--t2);
+  cursor: pointer; transition: all 0.15s; font-family: var(--font);
+}
+.gcal-btn:active { background: var(--bg2); }
+.gcal-btn.synced { color: var(--g); border-color: var(--g-glow); }
+.gcal-btn svg { width: 14px; height: 14px; }
+
+/* ── TABS DAY NAV ── */
+.nav-days {
+  display: flex; overflow-x: auto; gap: 5px; padding: 10px 16px;
+  scrollbar-width: none;
+  background: var(--bg1);
+  border-bottom: 0.5px solid var(--line);
+  position: sticky; top: calc(env(safe-area-inset-top, 44px) + 58px); z-index: 40;
+}
+.nav-days::-webkit-scrollbar { display: none; }
+.day-pill {
+  flex-shrink: 0; padding: 6px 15px; border-radius: 20px;
+  border: 0.5px solid var(--line2);
+  font-size: 12px; font-weight: 500; cursor: pointer;
+  background: var(--bg2); color: var(--t2);
+  transition: all 0.15s; font-family: var(--font);
+}
+.day-pill.active { background: var(--g); color: #000; border-color: var(--g); font-weight: 700; }
+.day-pill.off { color: var(--t3); font-style: italic; }
+
+/* ── KPI STRIP ── */
+.kpi-strip {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  padding: 10px 16px;
+  background: var(--bg1);
+  border-bottom: 0.5px solid var(--line);
+}
+.kpi { background: var(--bg2); border-radius: var(--radius-sm); padding: 9px 12px; border: 0.5px solid var(--line); }
+.kpi-label { font-size: 10px; color: var(--t3); margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.07em; font-family: var(--mono); }
+.kpi-val { font-size: 19px; font-weight: 600; color: var(--t1); font-family: var(--mono); }
+.kpi-sub { font-size: 10px; color: var(--t2); margin-top: 1px; }
+
+/* ── DAY VIEW ── */
+.day-view { padding: 0 16px; }
+.day-header { padding: 16px 0 10px; display: flex; align-items: flex-start; justify-content: space-between; }
+.day-header-left { }
+.day-name { font-size: 24px; font-weight: 700; color: var(--t1); }
+.day-focus { display: inline-flex; align-items: center; gap: 5px; margin-top: 5px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 11px; border-radius: 20px; background: var(--g-light); color: var(--g); border: 0.5px solid var(--g-glow); }
+.add-block-btn {
+  display: flex; align-items: center; gap: 5px;
+  background: var(--bg3); border: 0.5px solid var(--line2);
+  border-radius: 8px; padding: 6px 10px;
+  font-size: 11px; font-weight: 600; color: var(--t2);
+  cursor: pointer; margin-top: 4px; font-family: var(--font);
+  transition: all 0.15s;
+}
+.add-block-btn:active { background: var(--g-light); color: var(--g); }
+
+/* ── BLOCKS ── */
+.blocks { display: flex; flex-direction: column; gap: 7px; padding-bottom: 12px; }
+.block {
+  border-radius: var(--radius);
+  border: 0.5px solid var(--line);
+  background: var(--bg2);
+  overflow: hidden; cursor: pointer;
+  transition: border-color 0.15s;
+}
+.block:active { border-color: var(--line2); }
+.block-header { display: flex; align-items: center; gap: 10px; padding: 12px 14px; }
+.block-time { font-size: 11px; font-weight: 500; color: var(--t3); min-width: 75px; font-family: var(--mono); }
+.block-icon { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.block-main { flex: 1; min-width: 0; }
+.block-title { font-size: 14px; font-weight: 500; color: var(--t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.block-tag { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 8px; margin-top: 3px; display: inline-block; letter-spacing: 0.04em; font-family: var(--mono); }
+.block-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.chev { color: var(--t3); font-size: 16px; transition: transform 0.2s; display: inline-block; flex-shrink: 0; }
+.chev.open { transform: rotate(180deg); }
+.edit-btn {
+  width: 26px; height: 26px; border-radius: 7px;
+  background: var(--bg3); border: 0.5px solid var(--line2);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; color: var(--t3); font-size: 13px;
+  transition: all 0.15s; flex-shrink: 0;
+}
+.edit-btn:active { background: var(--g-light); color: var(--g); }
+
+.block-detail { display: none; padding: 0 14px 13px; border-top: 0.5px solid var(--line); }
+.block-detail.show { display: block; }
+.detail-list { list-style: none; margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+.detail-list li { font-size: 12px; color: var(--t2); padding: 2px 0; display: flex; align-items: flex-start; gap: 7px; line-height: 1.5; }
+.detail-list li::before { content: "—"; color: var(--t3); flex-shrink: 0; }
+.alert { margin-top: 10px; padding: 9px 11px; border-radius: var(--radius-sm); font-size: 12px; border-left: 2px solid; line-height: 1.5; }
+.alert-warn { background: rgba(239,159,39,0.1); color: #FAC775; border-color: #EF9F27; }
+.alert-info { background: var(--g-light); color: var(--g); border-color: var(--g); }
+.gcal-export-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  margin-top: 10px; padding: 6px 12px; border-radius: 8px;
+  background: var(--bg3); border: 0.5px solid var(--line2);
+  font-size: 11px; font-weight: 600; color: var(--t2);
+  cursor: pointer; font-family: var(--font); transition: all 0.15s;
+}
+.gcal-export-btn:active { background: var(--g-light); color: var(--g); }
+.gcal-export-btn.sent { color: var(--g); border-color: var(--g-glow); }
+
+.rest-card { margin: 16px 0; border-radius: var(--radius); border: 0.5px dashed var(--line2); background: var(--bg2); padding: 28px 16px; text-align: center; }
+.rest-icon { font-size: 40px; margin-bottom: 10px; }
+.rest-title { font-size: 18px; font-weight: 600; color: var(--t1); margin-bottom: 6px; }
+.rest-sub { font-size: 13px; color: var(--t2); line-height: 1.7; }
+
+/* ── NAV ── */
+.bot-nav {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 430px;
+  background: rgba(17,17,19,0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 0.5px solid var(--line);
+  display: flex; padding: 8px 0 calc(env(safe-area-inset-bottom, 12px) + 4px);
+  z-index: 100;
+}
+.bot-nav button {
+  flex: 1; border: none; background: none; padding: 6px 4px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  color: var(--t3); font-size: 10px; font-family: var(--font); font-weight: 500; letter-spacing: 0.02em;
+  transition: color 0.15s;
+}
+.bot-nav button svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.bot-nav button.active { color: var(--g); }
+
+/* ── TABS ── */
+.tab-content { display: none; }
+.tab-content.show { display: block; }
+
+/* ── SECTION TITLE ── */
+.section-title { font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--t3); padding: 16px 16px 8px; font-family: var(--mono); }
+
+/* ── PROJETS ── */
+.focus-ring { margin: 12px 16px 0; padding: 14px; border-radius: var(--radius); background: var(--g-light); border: 0.5px solid var(--g-glow); }
+.focus-ring-title { font-size: 10px; font-weight: 700; color: var(--g); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.08em; font-family: var(--mono); }
+.focus-ring-item { font-size: 13px; color: var(--g); padding: 3px 0; display: flex; align-items: center; gap: 7px; line-height: 1.5; opacity: 0.85; }
+.proj-card { margin: 0 16px 7px; border-radius: var(--radius); border: 0.5px solid var(--line); background: var(--bg2); padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
+.proj-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.proj-name { font-size: 14px; font-weight: 500; color: var(--t1); }
+.proj-desc { font-size: 11px; color: var(--t2); margin-top: 1px; }
+.proj-badge { margin-left: auto; font-size: 10px; font-weight: 600; padding: 3px 9px; border-radius: 8px; white-space: nowrap; flex-shrink: 0; font-family: var(--mono); }
+.rules-card { margin: 0 16px 7px; border-radius: var(--radius); border: 0.5px solid var(--line); background: var(--bg2); padding: 13px 14px; }
+.rule-item { font-size: 12px; color: var(--t2); display: flex; gap: 8px; margin-bottom: 8px; line-height: 1.5; align-items: flex-start; }
+.rule-item:last-child { margin-bottom: 0; }
+.rule-num { font-weight: 700; color: var(--g); flex-shrink: 0; font-family: var(--mono); }
+
+/* ── SPORT ── */
+.sport-section { padding: 0 16px; }
+.sport-card { border-radius: var(--radius); border: 0.5px solid var(--line); background: var(--bg2); padding: 12px 14px; margin-bottom: 7px; display: flex; align-items: center; gap: 12px; }
+.sport-day-label { font-size: 11px; font-weight: 600; color: var(--t2); min-width: 65px; font-family: var(--mono); }
+.sport-type { font-size: 14px; font-weight: 500; color: var(--t1); }
+.sport-sub { font-size: 11px; color: var(--t3); margin-top: 1px; }
+.sport-time { margin-left: auto; font-size: 11px; color: var(--t3); flex-shrink: 0; font-family: var(--mono); }
+.nutri-block { margin: 0 16px 7px; border-radius: var(--radius); border: 0.5px solid var(--line); background: var(--bg2); overflow: hidden; }
+.nutri-header { padding: 10px 14px; display: flex; align-items: center; gap: 8px; border-bottom: 0.5px solid var(--line); background: var(--bg3); }
+.nutri-header-text { font-size: 13px; font-weight: 600; color: var(--t1); }
+.nutri-items { padding: 8px 14px; }
+.nutri-item { font-size: 12px; color: var(--t2); padding: 4px 0; display: flex; align-items: center; gap: 8px; }
+.nutri-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--g); flex-shrink: 0; }
+
+/* ── MODAL EDIT ── */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 200;
+  display: flex; align-items: flex-end; padding: 0;
+  opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal-sheet {
+  width: 100%; max-width: 430px; margin: 0 auto;
+  background: var(--bg1); border-radius: 20px 20px 0 0;
+  border-top: 0.5px solid var(--line2);
+  padding: 0 0 calc(env(safe-area-inset-bottom, 20px) + 12px);
+  transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  max-height: 92dvh; overflow-y: auto;
+}
+.modal-overlay.open .modal-sheet { transform: translateY(0); }
+.modal-handle { width: 36px; height: 4px; background: var(--line2); border-radius: 2px; margin: 12px auto 0; }
+.modal-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 12px; border-bottom: 0.5px solid var(--line); }
+.modal-title { font-size: 16px; font-weight: 600; color: var(--t1); }
+.modal-close { width: 28px; height: 28px; background: var(--bg3); border: none; border-radius: 7px; color: var(--t2); cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+.modal-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+.field-group { display: flex; flex-direction: column; gap: 6px; }
+.field-label { font-size: 11px; font-weight: 600; color: var(--t3); text-transform: uppercase; letter-spacing: 0.08em; font-family: var(--mono); }
+.field-input {
+  background: var(--bg3); border: 0.5px solid var(--line2); border-radius: 10px;
+  padding: 10px 12px; font-size: 14px; color: var(--t1); font-family: var(--font);
+  width: 100%; outline: none; transition: border-color 0.15s;
+  -webkit-appearance: none;
+}
+.field-input:focus { border-color: var(--g); }
+.field-input::placeholder { color: var(--t3); }
+textarea.field-input { resize: none; height: 80px; line-height: 1.5; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.emoji-picker { display: flex; gap: 6px; flex-wrap: wrap; }
+.emoji-opt { width: 36px; height: 36px; border-radius: 9px; background: var(--bg3); border: 0.5px solid var(--line2); display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; transition: all 0.15s; }
+.emoji-opt.selected { border-color: var(--g); background: var(--g-light); }
+.delete-btn {
+  padding: 12px; background: rgba(239,68,68,0.1); border: 0.5px solid rgba(239,68,68,0.3);
+  border-radius: 10px; color: #f87171; font-size: 14px; font-weight: 600;
+  cursor: pointer; font-family: var(--font); text-align: center; transition: all 0.15s;
+}
+.delete-btn:active { background: rgba(239,68,68,0.2); }
+.save-btn {
+  padding: 14px; background: var(--g); border: none;
+  border-radius: 12px; color: #000; font-size: 15px; font-weight: 700;
+  cursor: pointer; font-family: var(--font); transition: all 0.15s;
+}
+.save-btn:active { opacity: 0.85; }
+
+/* ── GCAL MODAL ── */
+.gcal-steps { display: flex; flex-direction: column; gap: 8px; }
+.gcal-step { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; background: var(--bg3); border-radius: 10px; border: 0.5px solid var(--line); }
+.gcal-step-num { width: 22px; height: 22px; border-radius: 50%; background: var(--g); color: #000; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-family: var(--mono); }
+.gcal-step-text { font-size: 12px; color: var(--t2); line-height: 1.5; }
+.gcal-step-text strong { color: var(--t1); }
+.gcal-ev { padding: 8px 10px; background: var(--bg3); border-radius: 9px; margin-bottom: 6px; border-left: 2px solid var(--g); }
+.gcal-ev-title { font-size: 13px; font-weight: 500; color: var(--t1); }
+.gcal-ev-time { font-size: 11px; color: var(--t3); font-family: var(--mono); margin-top: 2px; }
+.gcal-ev-day { font-size: 10px; color: var(--g); font-family: var(--mono); font-weight:600; margin-bottom:2px; text-transform:uppercase; }
+.gcal-week-export { padding: 14px; background: var(--bg3); border: 0.5px solid var(--line2); border-radius: 12px; text-align: center; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--t1); font-family: var(--font); transition: all 0.15s; }
+.gcal-week-export:active { background: var(--g-light); color: var(--g); }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; bottom: calc(80px + env(safe-area-inset-bottom, 0px) + 10px);
+  left: 50%; transform: translateX(-50%) translateY(20px);
+  background: var(--bg2); border: 0.5px solid var(--line2);
+  border-radius: 12px; padding: 10px 18px;
+  font-size: 13px; color: var(--t1); font-weight: 500;
+  opacity: 0; pointer-events: none; transition: all 0.3s; z-index: 300;
+  white-space: nowrap; box-shadow: 0 4px 24px rgba(0,0,0,0.5);
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.success { color: var(--g); border-color: var(--g-glow); }
+</style>
+</head>
+<body>
+<div class="app">
+
+<div class="header">
+  <div class="header-left">
+    <div class="header-dot"></div>
+    <span class="header-title">Commandement</span>
+  </div>
+  <div class="header-right">
+    <span class="header-date" id="cur-date"></span>
+    <div class="gcal-btn" id="gcal-main-btn" onclick="openGcalModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Google
+    </div>
+  </div>
+</div>
+
+<div id="tab-planning" class="tab-content show">
+  <div class="nav-days" id="days-nav"></div>
+  <div class="kpi-strip">
+    <div class="kpi"><div class="kpi-label">Réveil cible</div><div class="kpi-val">8h30</div><div class="kpi-sub">Production à 10h</div></div>
+    <div class="kpi"><div class="kpi-label">Sport</div><div class="kpi-val">20h30</div><div class="kpi-sub">Fin max 22h</div></div>
+  </div>
+  <div class="day-view" id="day-view"></div>
+</div>
+
+<div id="tab-projets" class="tab-content">
+  <div class="focus-ring">
+    <div class="focus-ring-title">⭐ Priorité énergie mentale</div>
+    <div class="focus-ring-item">🏫 IDACO CFA — actif principal à 12–24 mois</div>
+    <div class="focus-ring-item">🏥 DN8 recrutement médical — fort levier</div>
+  </div>
+  <div class="section-title">Activités</div>
+  <div class="proj-card"><div class="proj-dot" style="background:#1DBC8A"></div><div><div class="proj-name">IDACO CFA</div><div class="proj-desc">Revenus récurrents, alternance</div></div><span class="proj-badge" style="background:rgba(29,188,138,0.12);color:#1DBC8A">🚀 Exponentiel</span></div>
+  <div class="proj-card"><div class="proj-dot" style="background:#378ADD"></div><div><div class="proj-name">DN8 Médical</div><div class="proj-desc">Recrutement — commission élevée</div></div><span class="proj-badge" style="background:rgba(55,122,221,0.12);color:#378ADD">🚀 Exponentiel</span></div>
+  <div class="proj-card"><div class="proj-dot" style="background:#7F77DD"></div><div><div class="proj-name">Micro-entreprise IDACO</div><div class="proj-desc">Formation — mardi/mercredi cadré</div></div><span class="proj-badge" style="background:rgba(127,119,221,0.12);color:#7F77DD">⚖️ Stable</span></div>
+  <div class="proj-card"><div class="proj-dot" style="background:#EF9F27"></div><div><div class="proj-name">IDAXO Transport</div><div class="proj-desc">Piloter par KPI uniquement</div></div><span class="proj-badge" style="background:rgba(239,159,39,0.12);color:#EF9F27">🔧 Systémiser</span></div>
+  <div class="proj-card"><div class="proj-dot" style="background:#D85A30"></div><div><div class="proj-name">Hot Sushi</div><div class="proj-desc">Objectif : seuil de rentabilité</div></div><span class="proj-badge" style="background:rgba(216,90,48,0.12);color:#D85A30">⚠️ Vigilance</span></div>
+  <div class="section-title">Règles de pilotage</div>
+  <div class="rules-card">
+    <div class="rule-item"><span class="rule-num">1</span> Énergie mentale premium → CFA + DN8 uniquement</div>
+    <div class="rule-item"><span class="rule-num">2</span> IDAXO → tableau KPI chauffeur individuel obligatoire</div>
+    <div class="rule-item"><span class="rule-num">3</span> Hot Sushi → stratégie vendredi seulement, pas opérationnel</div>
+    <div class="rule-item"><span class="rule-num">4</span> Trésorerie glissante 90 jours — instaurer immédiatement</div>
+  </div>
+</div>
+
+<div id="tab-sport" class="tab-content">
+  <div class="section-title">Programme sport — 20h30–22h</div>
+  <div class="sport-section">
+    <div class="sport-card"><span class="sport-day-label">Lundi</span><div><div class="sport-type">PUSH</div><div class="sport-sub">Pectoraux, épaules, triceps</div></div><span class="sport-time">20h30</span></div>
+    <div class="sport-card"><span class="sport-day-label">Mardi</span><div><div class="sport-type">PULL</div><div class="sport-sub">Dos, biceps, trapèzes</div></div><span class="sport-time">20h30</span></div>
+    <div class="sport-card"><span class="sport-day-label">Mercredi</span><div><div class="sport-type">LEGS</div><div class="sport-sub">Quadriceps, ischios, mollets</div></div><span class="sport-time">20h30</span></div>
+    <div class="sport-card"><span class="sport-day-label">Jeudi</span><div><div class="sport-type">CARDIO + Gainage</div><div class="sport-sub">Stabilisateur mental clé</div></div><span class="sport-time">20h30</span></div>
+    <div class="sport-card"><span class="sport-day-label">Vendredi</span><div><div class="sport-type">FULL BODY léger</div><div class="sport-sub">Récupération active</div></div><span class="sport-time">20h30</span></div>
+    <div class="sport-card" style="opacity:0.4"><span class="sport-day-label">Samedi</span><div><div class="sport-type">Libre</div></div></div>
+    <div class="sport-card" style="opacity:0.4"><span class="sport-day-label">Dimanche</span><div><div class="sport-type">OFF total</div></div></div>
+  </div>
+  <div class="section-title">Nutrition</div>
+  <div class="nutri-block">
+    <div class="nutri-header"><span style="font-size:18px">🌅</span><span class="nutri-header-text">Petit-déjeuner (9h–10h)</span></div>
+    <div class="nutri-items">
+      <div class="nutri-item"><div class="nutri-dot"></div>Œufs</div>
+      <div class="nutri-item"><div class="nutri-dot"></div>Fromage blanc / skyr</div>
+      <div class="nutri-item"><div class="nutri-dot"></div>Flocons d'avoine</div>
+      <div class="nutri-item"><div class="nutri-dot"></div>Fruits rouges</div>
+    </div>
+  </div>
+  <div class="nutri-block">
+    <div class="nutri-header"><span style="font-size:18px">🍽️</span><span class="nutri-header-text">Déjeuner (13h)</span></div>
+    <div class="nutri-items">
+      <div class="nutri-item"><div class="nutri-dot"></div>Protéines lourdes</div>
+      <div class="nutri-item"><div class="nutri-dot"></div>Riz ou pommes de terre</div>
+      <div class="nutri-item"><div class="nutri-dot"></div>Légumes</div>
+    </div>
+  </div>
+  <div class="nutri-block">
+    <div class="nutri-header"><span style="font-size:18px">🍌</span><span class="nutri-header-text">Snack pré-sport (17h)</span></div>
+    <div class="nutri-items">
+      <div class="nutri-item"><div class="nutri-dot"></div>Whey</div>
+      <div class="nutri-item"><div class="nutri-dot"></div>Banane</div>
+      <div class="nutri-item"><div class="nutri-dot"></div>Oléagineux</div>
+    </div>
+  </div>
+  <div class="nutri-block">
+    <div class="nutri-header"><span style="font-size:18px">🌙</span><span class="nutri-header-text">Post-sport (22h15)</span></div>
+    <div class="nutri-items">
+      <div class="nutri-item"><div class="nutri-dot"></div>Protéines</div>
+      <div class="nutri-item"><div class="nutri-dot"></div>Légumes</div>
+      <div class="nutri-item"><div class="nutri-dot"></div>Glucides modérés</div>
+    </div>
+  </div>
+</div>
+
+<nav class="bot-nav">
+  <button id="btn-planning" class="active" onclick="switchTab('planning')">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="4" x2="9" y2="9"/><line x1="15" y1="4" x2="15" y2="9"/></svg>
+    Planning
+  </button>
+  <button id="btn-projets" onclick="switchTab('projets')">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Projets
+  </button>
+  <button id="btn-sport" onclick="switchTab('sport')">
+    <svg viewBox="0 0 24 24"><path d="M6 4v16M18 4v16M6 12h12M3 7h3M3 17h3M18 7h3M18 17h3"/></svg>
+    Sport & Nutri
+  </button>
+</nav>
+</div>
+
+<!-- EDIT BLOCK MODAL -->
+<div class="modal-overlay" id="edit-modal" onclick="closeModal('edit-modal')">
+  <div class="modal-sheet" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <span class="modal-title" id="modal-title-text">Modifier le bloc</span>
+      <button class="modal-close" onclick="closeModal('edit-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field-group">
+        <div class="field-label">Icône</div>
+        <div class="emoji-picker" id="emoji-picker">
+          <div class="emoji-opt" onclick="selectEmoji(this)">📊</div>
+          <div class="emoji-opt" onclick="selectEmoji(this)">🏥</div>
+          <div class="emoji-opt" onclick="selectEmoji(this)">📚</div>
+          <div class="emoji-opt" onclick="selectEmoji(this)">🚚</div>
+          <div class="emoji-opt" onclick="selectEmoji(this)">💪</div>
+          <div class="emoji-opt" onclick="selectEmoji(this)">🎓</div>
+          <div class="emoji-opt" onclick="selectEmoji(this)">📬</div>
+          <div class="emoji-opt" onclick="selectEmoji(this)">🏫</div>
+          <div class="emoji-opt" onclick="selectEmoji(this)">🔍</div>
+          <div class="emoji-opt" onclick="selectEmoji(this)">⚙️</div>
+          <div class="emoji-opt" onclick="selectEmoji(this)">💰</div>
+          <div class="emoji-opt" onclick="selectEmoji(this)">🍱</div>
+          <div class="emoji-opt" onclick="selectEmoji(this)">📱</div>
+          <div class="emoji-opt" onclick="selectEmoji(this)">📋</div>
+          <div class="emoji-opt" onclick="selectEmoji(this)">🛠️</div>
+          <div class="emoji-opt" onclick="selectEmoji(this)">🚀</div>
+          <div class="emoji-opt" onclick="selectEmoji(this)">🌅</div>
+          <div class="emoji-opt" onclick="selectEmoji(this)">🍽️</div>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field-group">
+          <div class="field-label">Heure début</div>
+          <input class="field-input" type="time" id="field-start" placeholder="10:00">
+        </div>
+        <div class="field-group">
+          <div class="field-label">Heure fin</div>
+          <input class="field-input" type="time" id="field-end" placeholder="11:00">
+        </div>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Titre</div>
+        <input class="field-input" type="text" id="field-title" placeholder="Nom du bloc">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Tag / Catégorie</div>
+        <input class="field-input" type="text" id="field-tag" placeholder="Ex : Deep work, DN8...">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Tâches (une par ligne)</div>
+        <textarea class="field-input" id="field-items" placeholder="Tâche 1&#10;Tâche 2&#10;Tâche 3"></textarea>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Note / Alerte</div>
+        <input class="field-input" type="text" id="field-alert" placeholder="Message important...">
+      </div>
+      <div style="display:flex;gap:10px">
+        <div class="delete-btn" style="flex:1" id="modal-delete-btn" onclick="deleteBlock()">🗑 Supprimer</div>
+        <div class="save-btn" style="flex:2" onclick="saveBlock()">Enregistrer</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD BLOCK MODAL -->
+<div class="modal-overlay" id="add-modal" onclick="closeModal('add-modal')">
+  <div class="modal-sheet" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <span class="modal-title">Nouveau bloc</span>
+      <button class="modal-close" onclick="closeModal('add-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field-group">
+        <div class="field-label">Icône</div>
+        <div class="emoji-picker" id="emoji-picker-add">
+          <div class="emoji-opt selected" onclick="selectEmojiAdd(this)">📊</div>
+          <div class="emoji-opt" onclick="selectEmojiAdd(this)">🏥</div>
+          <div class="emoji-opt" onclick="selectEmojiAdd(this)">📚</div>
+          <div class="emoji-opt" onclick="selectEmojiAdd(this)">🚚</div>
+          <div class="emoji-opt" onclick="selectEmojiAdd(this)">💪</div>
+          <div class="emoji-opt" onclick="selectEmojiAdd(this)">🎓</div>
+          <div class="emoji-opt" onclick="selectEmojiAdd(this)">📬</div>
+          <div class="emoji-opt" onclick="selectEmojiAdd(this)">🏫</div>
+          <div class="emoji-opt" onclick="selectEmojiAdd(this)">🔍</div>
+          <div class="emoji-opt" onclick="selectEmojiAdd(this)">⚙️</div>
+          <div class="emoji-opt" onclick="selectEmojiAdd(this)">💰</div>
+          <div class="emoji-opt" onclick="selectEmojiAdd(this)">🍱</div>
+          <div class="emoji-opt" onclick="selectEmojiAdd(this)">📱</div>
+          <div class="emoji-opt" onclick="selectEmojiAdd(this)">📋</div>
+          <div class="emoji-opt" onclick="selectEmojiAdd(this)">🛠️</div>
+          <div class="emoji-opt" onclick="selectEmojiAdd(this)">🚀</div>
+          <div class="emoji-opt" onclick="selectEmojiAdd(this)">🌅</div>
+          <div class="emoji-opt" onclick="selectEmojiAdd(this)">🍽️</div>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field-group">
+          <div class="field-label">Heure début</div>
+          <input class="field-input" type="time" id="add-start">
+        </div>
+        <div class="field-group">
+          <div class="field-label">Heure fin</div>
+          <input class="field-input" type="time" id="add-end">
+        </div>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Titre</div>
+        <input class="field-input" type="text" id="add-title" placeholder="Nom du bloc">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Tag / Catégorie</div>
+        <input class="field-input" type="text" id="add-tag" placeholder="Ex : Deep work, DN8...">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Tâches (une par ligne)</div>
+        <textarea class="field-input" id="add-items" placeholder="Tâche 1&#10;Tâche 2"></textarea>
+      </div>
+      <div class="field-group">
+        <div class="field-label">Note / Alerte</div>
+        <input class="field-input" type="text" id="add-alert" placeholder="Message important...">
+      </div>
+      <div class="save-btn" onclick="addBlock()">+ Ajouter ce bloc</div>
+    </div>
+  </div>
+</div>
+
+<!-- GCAL MODAL -->
+<div class="modal-overlay" id="gcal-modal" onclick="closeModal('gcal-modal')">
+  <div class="modal-sheet" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <span class="modal-title">📅 Google Agenda</span>
+      <button class="modal-close" onclick="closeModal('gcal-modal')">✕</button>
+    </div>
+    <div class="modal-body" id="gcal-modal-body">
+      <!-- État : pas encore configuré -->
+      <div id="gcal-setup-view">
+        <div style="font-size:13px;color:var(--t2);line-height:1.6;margin-bottom:14px;">
+          Colle ici l'URL de ton <strong style="color:var(--t1)">Google Apps Script</strong> déployé pour lire ton agenda en temps réel.
+        </div>
+        <div class="gcal-steps" style="margin-bottom:14px;">
+          <div class="gcal-step"><div class="gcal-step-num">1</div><div class="gcal-step-text">Va sur <strong>script.google.com</strong> → Nouveau projet</div></div>
+          <div class="gcal-step"><div class="gcal-step-num">2</div><div class="gcal-step-text">Colle le code du fichier <strong>google_apps_script.js</strong> fourni</div></div>
+          <div class="gcal-step"><div class="gcal-step-num">3</div><div class="gcal-step-text">Clique <strong>Déployer → Nouveau déploiement → Application Web</strong><br>Accès : <em>Tout le monde</em> → Déployer → Copier l'URL</div></div>
+          <div class="gcal-step"><div class="gcal-step-num">4</div><div class="gcal-step-text">Colle l'URL ci-dessous et tape <strong>Connecter</strong></div></div>
+        </div>
+        <div class="field-group" style="margin-bottom:10px;">
+          <div class="field-label">URL Apps Script</div>
+          <input class="field-input" type="url" id="gas-url-input" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocorrect="off" spellcheck="false">
+        </div>
+        <div class="save-btn" onclick="connectGAS()">🔗 Connecter mon Google Agenda</div>
+      </div>
+
+      <!-- État : connecté -->
+      <div id="gcal-connected-view" style="display:none;">
+        <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--g-light);border-radius:10px;border:0.5px solid var(--g-glow);margin-bottom:14px;">
+          <span style="font-size:18px;">✅</span>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:var(--g);">Agenda connecté</div>
+            <div style="font-size:11px;color:var(--t2);margin-top:1px;" id="gcal-url-display"></div>
+          </div>
+          <div style="margin-left:auto;font-size:11px;color:var(--t3);cursor:pointer;text-decoration:underline;" onclick="disconnectGAS()">Modifier</div>
+        </div>
+
+        <div id="gcal-events-list" style="margin-bottom:12px;">
+          <div style="font-size:11px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;font-family:var(--mono);">Événements de la semaine</div>
+          <div id="gcal-events-content" style="font-size:13px;color:var(--t2);">Chargement…</div>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-direction:column;">
+          <div class="save-btn" onclick="syncFromGAS()">🔄 Synchroniser maintenant</div>
+          <div class="gcal-week-export" onclick="exportWeekToGcal()">📤 Exporter planning → Agenda</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ──
+var DAYS_DEFAULT = [
+  {key:'lun',label:'Lun',name:'Lundi',focus:'Pilotage + DN8 + IDAXO',blocks:[
+    {time:'10h–11h',icon:'📊',tagBg:'rgba(100,100,100,0.15)',title:'Revue KPI globale',tag:'Pilotage',tagColor:'#888',items:['Trésorerie & urgences','Mails critiques','Validation planning semaine','Suivi salariés Hot Sushi','Suivi tri IDAXO'],alert:{type:'info',text:'Dashboard unique Notion/Airtable obligatoire'}},
+    {time:'11h–13h',icon:'🏥',tagBg:'rgba(55,122,221,0.15)',title:'DN8 — Qualification candidats',tag:'Deep work',tagColor:'#378ADD',items:['Appels candidats','Qualification','Compréhension des postes','Notes standardisées'],alert:{type:'warn',text:'Le 1er recruteur qui rappelle sérieusement gagne souvent le candidat — appeler très vite !'}},
+    {time:'13h–14h',icon:'🍽️',tagBg:'rgba(29,188,138,0.15)',title:'Déjeuner',tag:'Protéines',tagColor:'#1DBC8A',items:[],alert:null},
+    {time:'14h–16h',icon:'📚',tagBg:'rgba(55,122,221,0.15)',title:'Formation DN8',tag:'DN8',tagColor:'#378ADD',items:['Modules plateforme','Spécialités médicales','Vocabulaire & rémunérations','Tensions métiers'],alert:{type:'info',text:'Objectif : devenir fluide dans le secteur médical'}},
+    {time:'16h–18h',icon:'🚚',tagBg:'rgba(239,159,39,0.15)',title:'IDAXO Transport',tag:'KPI',tagColor:'#EF9F27',items:['Suivi tri','Pénalités & anomalies chauffeurs','Qualité DSP','Rentabilité par tournée'],alert:{type:'warn',text:"Créer un tableau chauffeur individuel (colis/j, litiges, pénalités). Sinon tu pilotes à l'émotion."}},
+    {time:'20h30–22h',icon:'💪',tagBg:'rgba(127,119,221,0.15)',title:'Sport — PUSH',tag:'Sport',tagColor:'#7F77DD',items:['Pectoraux, épaules, triceps'],alert:null}
+  ]},
+  {key:'mar',label:'Mar',name:'Mardi',focus:'Micro-entreprise IDACO 100%',blocks:[
+    {time:'Journée',icon:'🎓',tagBg:'rgba(29,188,138,0.15)',title:'Micro-entreprise IDACO',tag:'Formation',tagColor:'#1DBC8A',items:['Cours & suivi étudiants','Corrections','Mails pédagogiques'],alert:{type:'warn',text:'NE PAS traiter : transport, CFA, Hot Sushi ce jour. Tu détruis ton efficacité pédagogique.'}},
+    {time:'18h30–19h30',icon:'📬',tagBg:'rgba(100,100,100,0.15)',title:'Mails rapides',tag:'CFA + DN8',tagColor:'#888',items:['CFA uniquement','DN8 uniquement'],alert:null},
+    {time:'20h30–22h',icon:'💪',tagBg:'rgba(127,119,221,0.15)',title:'Sport — PULL',tag:'Sport',tagColor:'#7F77DD',items:['Dos, biceps, trapèzes'],alert:null}
+  ]},
+  {key:'mer',label:'Mer',name:'Mercredi',focus:'Micro-entreprise + Contenus',blocks:[
+    {time:'Matin',icon:'🎓',tagBg:'rgba(29,188,138,0.15)',title:'Cours / Interventions',tag:'Formation',tagColor:'#1DBC8A',items:[],alert:null},
+    {time:'14h–17h',icon:'🛠️',tagBg:'rgba(55,122,221,0.15)',title:'Préparation pédagogique',tag:'Contenus',tagColor:'#378ADD',items:['Contenus BTS','Architecture & supports','Corrections'],alert:{type:'info',text:'Industrialiser avec IA : quiz, études de cas, grilles. Sous-exploites probablement Ollama & ChatGPT.'}},
+    {time:'17h–18h30',icon:'🏥',tagBg:'rgba(55,122,221,0.15)',title:'DN8 — Suivi candidats',tag:'DN8',tagColor:'#378ADD',items:['Relances','Pipeline candidats'],alert:null},
+    {time:'20h30–22h',icon:'💪',tagBg:'rgba(127,119,221,0.15)',title:'Sport — LEGS',tag:'Sport',tagColor:'#7F77DD',items:['Quadriceps, ischios, mollets'],alert:null}
+  ]},
+  {key:'jeu',label:'Jeu',name:'Jeudi',focus:'IDACO CFA — jour stratégique ★',blocks:[
+    {time:'10h–13h',icon:'🏫',tagBg:'rgba(29,188,138,0.2)',title:'Développement CFA',tag:'Stratégique ★',tagColor:'#1DBC8A',items:['Réseau entreprises','Sourcing alternants','Habilitations','Partenariats'],alert:{type:'warn',text:"Un CFA meurt par manque d'entreprises d'accueil. Priorité entreprises AVANT étudiants."}},
+    {time:'14h–16h',icon:'🔍',tagBg:'rgba(55,122,221,0.15)',title:'Prospection entreprises',tag:'CRM',tagColor:'#378ADD',items:['LinkedIn, appels, mails','Rendez-vous','Pipeline CRM (HubSpot/Pipedrive)'],alert:null},
+    {time:'16h–18h',icon:'⚙️',tagBg:'rgba(127,119,221,0.15)',title:'Architecture pédagogique',tag:'CFA',tagColor:'#7F77DD',items:['BTS & Titres Pro','LMS','Plateforme IA / FOAD'],alert:{type:'info',text:'Avantage énorme : IA locale + FOAD. Très peu de CFA indépendants sont avancés là-dessus.'}},
+    {time:'20h30–22h',icon:'💪',tagBg:'rgba(127,119,221,0.15)',title:'Sport — CARDIO + Gainage',tag:'Sport',tagColor:'#7F77DD',items:[],alert:null}
+  ]},
+  {key:'ven',label:'Ven',name:'Vendredi',focus:'Finance + Hot Sushi + Systèmes',blocks:[
+    {time:'10h–12h',icon:'💰',tagBg:'rgba(239,159,39,0.15)',title:'Finance globale',tag:'Trésorerie',tagColor:'#EF9F27',items:['Trésorerie & prévisions','Charges & salaires','Factures & relances'],alert:{type:'warn',text:'Prévisionnel de trésorerie glissant 90 jours obligatoire. Sinon tu subis toujours les échéances.'}},
+    {time:'13h–15h',icon:'🍱',tagBg:'rgba(216,90,48,0.15)',title:'Hot Sushi — Stratégie',tag:'Stratégique',tagColor:'#D85A30',items:['Top ventes & marge','Heures creuses','Uber Eats & Google reviews','Taux réachat'],alert:{type:'warn',text:'Réduire : menu, références lentes, complexité cuisine. La rentabilité meurt dans les stocks et la carte trop large.'}},
+    {time:'15h–17h',icon:'📱',tagBg:'rgba(216,90,48,0.15)',title:'Marketing Hot Sushi',tag:'Croissance',tagColor:'#D85A30',items:['Vidéos TikTok','Offres virales','Événements & collaborations'],alert:{type:'info',text:'1 concept viral / semaine minimum'}},
+    {time:'17h–18h',icon:'📋',tagBg:'rgba(100,100,100,0.15)',title:'Organisation semaine suivante',tag:'Planification',tagColor:'#888',items:['Prioriser les blocs','Ajuster CRM'],alert:null},
+    {time:'20h30–22h',icon:'💪',tagBg:'rgba(127,119,221,0.15)',title:'Sport — FULL BODY léger',tag:'Sport',tagColor:'#7F77DD',items:[],alert:null}
+  ]},
+  {key:'sam',label:'Sam',name:'Samedi',focus:'Hybride — Opportunités',blocks:[
+    {time:'Matin',icon:'🌅',tagBg:'rgba(29,188,138,0.15)',title:'Matin libre / Récupération',tag:'Recharge',tagColor:'#1DBC8A',items:[],alert:null},
+    {time:'14h–18h',icon:'🚀',tagBg:'rgba(55,122,221,0.15)',title:'Bloc opportunités',tag:'Innovation',tagColor:'#378ADD',items:['Développement business','Création contenu','Visites & networking','Rendez-vous','Innovation'],alert:null}
+  ]},
+  {key:'dim',label:'Dim',name:'Dimanche',focus:'OFF — Reset cerveau',isOff:true,blocks:[]}
+];
+
+// Load from localStorage or use defaults
+var DAYS;
+try {
+  var saved = localStorage.getItem('cmd_days_v2');
+  DAYS = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(DAYS_DEFAULT));
+} catch(e) {
+  DAYS = JSON.parse(JSON.stringify(DAYS_DEFAULT));
+}
+
+function saveDays() {
+  try { localStorage.setItem('cmd_days_v2', JSON.stringify(DAYS)); } catch(e) {}
+}
+
+var today = new Date();
+var todayIdx = today.getDay() === 0 ? 6 : today.getDay() - 1;
+var activeDay = todayIdx;
+var editingBlock = null;
+var selectedEmoji = '📊';
+var selectedEmojiAdd = '📊';
+
+document.getElementById('cur-date').textContent = today.toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+
+// ── TABS ──
+function switchTab(tab) {
+  ['planning','projets','sport'].forEach(function(t) {
+    document.getElementById('tab-'+t).classList.toggle('show', t===tab);
+    document.getElementById('btn-'+t).classList.toggle('active', t===tab);
+  });
+}
+
+// ── RENDER ──
+function renderNav() {
+  var nav = document.getElementById('days-nav');
+  nav.innerHTML = DAYS.map(function(d,i) {
+    return '<button class="day-pill'+(i===activeDay?' active':'')+(d.isOff?' off':'')+'" onclick="selectDay('+i+')">'+d.label+'</button>';
+  }).join('');
+  setTimeout(function(){
+    var active = nav.querySelector('.active');
+    if(active) active.scrollIntoView({inline:'center',block:'nearest'});
+  },50);
+}
+
+function selectDay(i) {
+  activeDay = i;
+  renderNav();
+  renderDay();
+}
+
+function renderDay() {
+  var d = DAYS[activeDay];
+  var view = document.getElementById('day-view');
+  if (d.isOff) {
+    view.innerHTML = '<div class="day-header"><div class="day-header-left"><div class="day-name">'+d.name+'</div><span class="day-focus">'+d.focus+'</span></div></div>'
+      +'<div class="rest-card"><div class="rest-icon">🧠</div><div class="rest-title">Jour OFF obligatoire</div>'
+      +'<div class="rest-sub">Protège ton cerveau. Sans repos : baisse cognitive, perte de lucidité stratégique, dispersion.<br><br>Maximum : 1h de planification légère.</div></div>';
+    return;
+  }
+  var html = '<div class="day-header"><div class="day-header-left"><div class="day-name">'+d.name+'</div><span class="day-focus">'+d.focus+'</span></div>'
+    +'<div class="add-block-btn" onclick="openAddModal()">+ Bloc</div></div>'
+    +'<div class="blocks">';
+  d.blocks.forEach(function(b,bi) {
+    var hasDetail = b.items.length > 0 || b.alert;
+    html += '<div class="block">'
+      +'<div class="block-header" onclick="toggleBlock('+bi+')">'
+      +'<span class="block-time">'+b.time+'</span>'
+      +'<div class="block-icon" style="background:'+b.tagBg+'">'+b.icon+'</div>'
+      +'<div class="block-main"><div class="block-title">'+escHtml(b.title)+'</div>'
+      +'<span class="block-tag" style="background:'+b.tagBg+';color:'+b.tagColor+'">'+escHtml(b.tag)+'</span></div>'
+      +'<div class="block-actions">'
+      +'<div class="edit-btn" onclick="event.stopPropagation();openEditModal('+bi+')">✎</div>'
+      +(hasDetail?'<span class="chev" id="chev-'+bi+'">▾</span>':'')
+      +'</div>'
+      +'</div>';
+    if(hasDetail) {
+      html += '<div class="block-detail" id="detail-'+bi+'">';
+      if(b.items.length) {
+        html += '<ul class="detail-list">'+b.items.map(function(it){return '<li>'+escHtml(it)+'</li>';}).join('')+'</ul>';
+      }
+      if(b.alert) {
+        html += '<div class="alert alert-'+b.alert.type+'">'+escHtml(b.alert.text)+'</div>';
+      }
+      // Google Calendar export button
+      html += '<div class="gcal-export-btn" id="gcal-btn-'+bi+'" onclick="exportBlockToGcal('+bi+')">📅 Ajouter à Google Agenda</div>';
+      html += '</div>';
+    }
+    html += '</div>';
+  });
+  html += '</div>';
+  view.innerHTML = html;
+}
+
+function toggleBlock(bi) {
+  var detail = document.getElementById('detail-'+bi);
+  var chev = document.getElementById('chev-'+bi);
+  if(!detail) return;
+  var open = detail.classList.toggle('show');
+  if(chev) chev.classList.toggle('open', open);
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── MODALS ──
+function openModal(id) { document.getElementById(id).classList.add('open'); document.body.style.overflow='hidden'; }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); document.body.style.overflow=''; }
+
+function selectEmoji(el) {
+  document.querySelectorAll('#emoji-picker .emoji-opt').forEach(function(e){e.classList.remove('selected');});
+  el.classList.add('selected');
+  selectedEmoji = el.textContent;
+}
+function selectEmojiAdd(el) {
+  document.querySelectorAll('#emoji-picker-add .emoji-opt').forEach(function(e){e.classList.remove('selected');});
+  el.classList.add('selected');
+  selectedEmojiAdd = el.textContent;
+}
+
+function openEditModal(bi) {
+  editingBlock = bi;
+  var b = DAYS[activeDay].blocks[bi];
+  document.getElementById('modal-title-text').textContent = 'Modifier le bloc';
+  // set emoji
+  selectedEmoji = b.icon;
+  document.querySelectorAll('#emoji-picker .emoji-opt').forEach(function(el){
+    el.classList.toggle('selected', el.textContent.trim() === b.icon);
+  });
+  // parse time
+  var times = parseTime(b.time);
+  document.getElementById('field-start').value = times[0];
+  document.getElementById('field-end').value = times[1];
+  document.getElementById('field-title').value = b.title;
+  document.getElementById('field-tag').value = b.tag;
+  document.getElementById('field-items').value = b.items.join('\n');
+  document.getElementById('field-alert').value = b.alert ? b.alert.text : '';
+  openModal('edit-modal');
+}
+
+function saveBlock() {
+  if(editingBlock === null) return;
+  var b = DAYS[activeDay].blocks[editingBlock];
+  var startV = document.getElementById('field-start').value;
+  var endV = document.getElementById('field-end').value;
+  b.icon = selectedEmoji;
+  b.time = formatTime(startV, endV) || b.time;
+  b.title = document.getElementById('field-title').value || b.title;
+  b.tag = document.getElementById('field-tag').value || b.tag;
+  var itemsRaw = document.getElementById('field-items').value.trim();
+  b.items = itemsRaw ? itemsRaw.split('\n').filter(function(s){return s.trim();}) : [];
+  var alertText = document.getElementById('field-alert').value.trim();
+  b.alert = alertText ? {type:'info', text:alertText} : null;
+  saveDays();
+  closeModal('edit-modal');
+  renderDay();
+  showToast('✅ Bloc modifié');
+}
+
+function deleteBlock() {
+  if(editingBlock === null) return;
+  DAYS[activeDay].blocks.splice(editingBlock, 1);
+  saveDays();
+  closeModal('edit-modal');
+  renderDay();
+  showToast('🗑 Bloc supprimé');
+}
+
+function openAddModal() {
+  document.getElementById('add-start').value = '';
+  document.getElementById('add-end').value = '';
+  document.getElementById('add-title').value = '';
+  document.getElementById('add-tag').value = '';
+  document.getElementById('add-items').value = '';
+  document.getElementById('add-alert').value = '';
+  selectedEmojiAdd = '📊';
+  document.querySelectorAll('#emoji-picker-add .emoji-opt').forEach(function(el,i){el.classList.toggle('selected',i===0);});
+  openModal('add-modal');
+}
+
+function addBlock() {
+  var title = document.getElementById('add-title').value.trim();
+  if(!title) { showToast('⚠️ Titre requis'); return; }
+  var startV = document.getElementById('add-start').value;
+  var endV = document.getElementById('add-end').value;
+  var itemsRaw = document.getElementById('add-items').value.trim();
+  var alertText = document.getElementById('add-alert').value.trim();
+  var newBlock = {
+    time: formatTime(startV, endV) || 'À définir',
+    icon: selectedEmojiAdd,
+    tagBg: 'rgba(29,188,138,0.15)',
+    title: title,
+    tag: document.getElementById('add-tag').value || 'Nouveau',
+    tagColor: '#1DBC8A',
+    items: itemsRaw ? itemsRaw.split('\n').filter(function(s){return s.trim();}) : [],
+    alert: alertText ? {type:'info', text:alertText} : null
+  };
+  DAYS[activeDay].blocks.push(newBlock);
+  saveDays();
+  closeModal('add-modal');
+  renderDay();
+  showToast('✅ Bloc ajouté');
+}
+
+function parseTime(timeStr) {
+  // Convert "10h–11h" or "10h30–11h" to ["10:00","11:00"]
+  var parts = timeStr.split(/[–\-]/);
+  function hToTime(s) {
+    s = s.replace('h','').trim();
+    var p = s.split(/h|:/);
+    if(p.length === 1) return p[0].padStart(2,'0') + ':00';
+    return p[0].padStart(2,'0') + ':' + (p[1]||'00').padStart(2,'0');
+  }
+  return [parts[0] ? hToTime(parts[0]) : '', parts[1] ? hToTime(parts[1]) : ''];
+}
+
+function formatTime(s, e) {
+  if(!s) return '';
+  function toHour(t) {
+    var p = t.split(':');
+    return p[0].replace(/^0/,'') + 'h' + (p[1]==='00'?'':p[1]);
+  }
+  if(!e) return toHour(s);
+  return toHour(s) + '–' + toHour(e);
+}
+
+// ── GOOGLE CALENDAR SYNC ──
+var GAS_URL = '';
+try { GAS_URL = localStorage.getItem('cmd_gas_url') || ''; } catch(e){}
+
+function loadGcalModal() {
+  var setup = document.getElementById('gcal-setup-view');
+  var connected = document.getElementById('gcal-connected-view');
+  if(GAS_URL) {
+    setup.style.display = 'none';
+    connected.style.display = 'block';
+    var disp = document.getElementById('gcal-url-display');
+    if(disp) disp.textContent = GAS_URL.replace('https://','').substring(0,45)+'…';
+    loadGcalEvents();
+  } else {
+    setup.style.display = 'block';
+    connected.style.display = 'none';
+  }
+}
+
+function connectGAS() {
+  var url = document.getElementById('gas-url-input').value.trim();
+  if(!url || url.indexOf('script.google.com') === -1) {
+    showToast('⚠️ URL invalide — doit contenir script.google.com'); return;
+  }
+  GAS_URL = url;
+  try { localStorage.setItem('cmd_gas_url', GAS_URL); } catch(e){}
+  updateGcalBtn(true);
+  loadGcalModal();
+  showToast('🔗 Connexion en cours…');
+}
+
+function disconnectGAS() {
+  GAS_URL = '';
+  try { localStorage.removeItem('cmd_gas_url'); } catch(e){}
+  updateGcalBtn(false);
+  loadGcalModal();
+}
+
+function updateGcalBtn(connected) {
+  var btn = document.getElementById('gcal-main-btn');
+  if(!btn) return;
+  btn.className = 'gcal-btn' + (connected ? ' synced' : '');
+  btn.innerHTML = connected
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Synced'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Google';
+}
+
+function loadGcalEvents() {
+  var el = document.getElementById('gcal-events-content');
+  if(!el || !GAS_URL) return;
+  el.innerHTML = '<span style="color:var(--t3)">⏳ Chargement…</span>';
+  fetch(GAS_URL + '?action=week')
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      if(data.error) { el.innerHTML = '<span style="color:#f87171">Erreur : '+escHtml(data.error)+'</span>'; return; }
+      renderGcalEvents(data.week, el);
+    })
+    .catch(function(err){
+      el.innerHTML = '<span style="color:#f87171">❌ Impossible de contacter le script. Vérifie l\'URL et les permissions de déploiement.</span>';
+    });
+}
+
+var DAY_NAMES = ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+
+function renderGcalEvents(week, el) {
+  var html = '';
+  var total = 0;
+  for(var i=0; i<7; i++) {
+    var evs = week[i] || [];
+    if(!evs.length) continue;
+    evs.forEach(function(ev) {
+      total++;
+      var start = new Date(ev.start);
+      var end   = new Date(ev.end);
+      var timeStr = ev.allDay ? 'Toute la journée' : formatHHMMfromDate(start) + ' – ' + formatHHMMfromDate(end);
+      html += '<div class="gcal-ev">'
+        + '<div class="gcal-ev-day">' + DAY_NAMES[i] + '</div>'
+        + '<div class="gcal-ev-title">' + escHtml(ev.title) + '</div>'
+        + '<div class="gcal-ev-time">' + timeStr + '</div>'
+        + '</div>';
+    });
+  }
+  if(!total) html = '<div style="color:var(--t3);font-size:13px;padding:8px 0;">Aucun événement cette semaine dans ton agenda.</div>';
+  el.innerHTML = html;
+}
+
+function formatHHMMfromDate(d) {
+  return ('0'+d.getHours()).slice(-2) + 'h' + ('0'+d.getMinutes()).slice(-2);
+}
+
+function syncFromGAS() {
+  if(!GAS_URL) { showToast('⚠️ Agenda non connecté'); return; }
+  showToast('🔄 Synchronisation…');
+  fetch(GAS_URL + '?action=week')
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      if(data.error) { showToast('❌ Erreur : '+data.error); return; }
+      injectGcalEventsIntoPlan(data.week);
+      loadGcalEvents();
+      showToast('✅ Planning mis à jour depuis Google Agenda', 'success');
+    })
+    .catch(function(){ showToast('❌ Connexion échouée — vérifie l\'URL'); });
+}
+
+function injectGcalEventsIntoPlan(week) {
+  // Injecte les événements Google Agenda dans les jours correspondants
+  // sans écraser les blocs existants — ajoute seulement les nouveaux
+  for(var i=0; i<7; i++) {
+    var evs = week[i] || [];
+    if(!evs.length || DAYS[i].isOff) continue;
+    evs.forEach(function(ev) {
+      // Vérifie si un bloc avec ce titre existe déjà
+      var exists = DAYS[i].blocks.some(function(b){
+        return b.title.toLowerCase().indexOf(ev.title.toLowerCase().substring(0,10)) !== -1;
+      });
+      if(exists) return;
+      var start = new Date(ev.start);
+      var end   = new Date(ev.end);
+      var timeStr = ev.allDay ? 'Journée' : formatHHMMfromDate(start) + '–' + formatHHMMfromDate(end);
+      DAYS[i].blocks.push({
+        time: timeStr,
+        icon: '📅',
+        tagBg: 'rgba(55,122,221,0.15)',
+        title: ev.title,
+        tag: 'Agenda',
+        tagColor: '#378ADD',
+        items: ev.description ? [ev.description.substring(0,80)] : [],
+        alert: null,
+        fromGcal: true
+      });
+    });
+  }
+  saveDays();
+  renderDay();
+}
+
+function openGcalModal() {
+  loadGcalModal();
+  openModal('gcal-modal');
+}
+
+function buildGcalUrl(title, description, startHHMM, endHHMM, dayOffset) {
+  var base = new Date();
+  var jsDayMap = [1,2,3,4,5,6,0];
+  var targetJS = jsDayMap[dayOffset];
+  var diff = (targetJS - base.getDay() + 7) % 7;
+  var targetDate = new Date(base);
+  targetDate.setDate(base.getDate() + diff);
+  function pad(n){return String(n).padStart(2,'0');}
+  var ymd = targetDate.getFullYear()+pad(targetDate.getMonth()+1)+pad(targetDate.getDate());
+  var dtStart = ymd+'T'+startHHMM.replace(':','')+'00';
+  var dtEnd   = ymd+'T'+endHHMM.replace(':','')+'00';
+  var params = new URLSearchParams({
+    action:'TEMPLATE', text:title,
+    dates:dtStart+'/'+dtEnd,
+    details:description,
+    recur:'RRULE:FREQ=WEEKLY'
+  });
+  return 'https://calendar.google.com/calendar/render?' + params.toString();
+}
+
+function exportBlockToGcal(bi) {
+  var b = DAYS[activeDay].blocks[bi];
+  var times = parseTime(b.time);
+  var start = times[0] || '09:00';
+  var end   = times[1] || '10:00';
+  var desc  = b.items.join('\n') + (b.alert ? '\n\n⚠️ ' + b.alert.text : '');
+  var url   = buildGcalUrl(b.icon+' '+b.title, desc, start, end, activeDay);
+  window.open(url, '_blank');
+  var btn = document.getElementById('gcal-btn-'+bi);
+  if(btn){ btn.textContent='✅ Ouvert dans Google Agenda'; btn.classList.add('sent'); }
+  showToast('📅 Google Agenda ouvert', 'success');
+}
+
+function exportWeekToGcal() {
+  var count = 0;
+  DAYS.forEach(function(day, di) {
+    if(day.isOff || !day.blocks.length) return;
+    day.blocks.forEach(function(b) {
+      var times = parseTime(b.time);
+      var start = times[0] || '09:00';
+      var end   = times[1] || '10:00';
+      var desc  = b.items.join('\n') + (b.alert ? '\n\n⚠️ ' + b.alert.text : '');
+      var url   = buildGcalUrl(b.icon+' '+b.title, desc, start, end, di);
+      setTimeout(function(){window.open(url,'_blank');}, count * 400);
+      count++;
+    });
+  });
+  closeModal('gcal-modal');
+  showToast('📅 '+count+' événements ouverts dans Google Agenda', 'success');
+}
+
+// Init : vérifie si déjà connecté
+if(GAS_URL) updateGcalBtn(true);
+
+// ── TOAST ──
+function showToast(msg, type) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type ? ' '+type : '');
+  setTimeout(function(){ t.className = 'toast'; }, 2500);
+}
+
+// ── INIT ──
+renderNav();
+renderDay();
+</script>
+</body>
+</html>
